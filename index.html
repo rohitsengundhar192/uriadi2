@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Uriyadi Direction Helper</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#007bff">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f2f2f2;
+      padding: 30px;
+    }
+    h1 {
+      color: #333;
+    }
+    #status {
+      margin: 20px;
+      font-size: 20px;
+      font-weight: bold;
+    }
+    input, button {
+      padding: 10px;
+      margin: 5px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    input {
+      width: 100px;
+      text-align: center;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+    button:active {
+      background: #0056b3;
+    }
+  </style>
+</head>
+<body>
+  <h1>Uriyadi Direction Helper 🎯</h1>
+  <p>Enter target direction and press Submit.<br>
+     Phone will vibrate only when you face that exact point.</p>
+
+  <input type="number" id="targetInput" placeholder="0-360°" min="0" max="360">
+  <button id="submitTarget">Submit</button>
+
+  <div id="status">No target set</div>
+
+  <script>
+    let targetDirection = null;
+    const exactTolerance = 2; // degrees margin
+
+    function vibrate(pattern) {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    }
+
+    window.addEventListener("deviceorientationabsolute", handleOrientation, true);
+    window.addEventListener("deviceorientation", handleOrientation, true);
+
+    function handleOrientation(event) {
+      let heading = event.alpha;
+      if (heading == null) {
+        document.getElementById("status").textContent = "Compass not supported";
+        return;
+      }
+      heading = 360 - heading; // adjust like compass
+
+      if (targetDirection !== null) {
+        let diff = heading - targetDirection;
+        diff = (diff + 540) % 360 - 180; // normalize
+
+        if (Math.abs(diff) <= exactTolerance) {
+          document.getElementById("status").textContent =
+            `✅ On Target! Heading: ${Math.round(heading)}°`;
+          vibrate([500]); // long buzz when exactly aligned
+        } else {
+          document.getElementById("status").textContent =
+            `Heading: ${Math.round(heading)}° (Target: ${targetDirection}°)`;
+        }
+      } else {
+        document.getElementById("status").textContent =
+          `Current Heading: ${Math.round(heading)}° (set target first)`;
+      }
+    }
+
+    // Set target from input
+    document.getElementById("submitTarget").addEventListener("click", () => {
+      const value = parseInt(document.getElementById("targetInput").value);
+      if (!isNaN(value) && value >= 0 && value <= 360) {
+        targetDirection = value;
+        document.getElementById("status").textContent =
+          `🎯 Target set at ${targetDirection}°`;
+      } else {
+        alert("Enter a valid number between 0 and 360");
+      }
+    });
+
+    // Register service worker (PWA)
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("service-worker.js")
+        .then(() => console.log("Service Worker Registered"));
+    }
+  </script>
+</body>
+</html>
